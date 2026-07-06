@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown Timer</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f5f5f5;
+    color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 32px;
+    max-width: 640px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .field { flex: 1; min-width: 140px; }
+  .field.name { flex: 1.5; min-width: 200px; }
+  label {
+    display: block;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 6px;
+  }
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d0d0d0;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .event-title {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin: 8px 0 20px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .box {
+    background: #f0f0f0;
+    border-radius: 12px;
+    padding: 16px 8px;
+    text-align: center;
+  }
+  .num {
+    font-size: 36px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #1a1a1a;
+  }
+  .unit {
+    font-size: 13px;
+    color: #777;
+    margin-top: 4px;
+  }
+  .status {
+    text-align: center;
+    font-size: 14px;
+    color: #999;
+    min-height: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="controls">
+    <div class="field">
+      <label for="targetDate">วันที่เป้าหมาย</label>
+      <input type="date" id="targetDate">
+    </div>
+    <div class="field">
+      <label for="targetTime">เวลา</label>
+      <input type="time" id="targetTime" value="18:00">
+    </div>
+    <div class="field name">
+      <label for="eventLabel">ชื่อกิจกรรม</label>
+      <input type="text" id="eventLabel" placeholder="เช่น Deadline โปรเจกต์">
+    </div>
+  </div>
+
+  <div class="event-title" id="eventTitle">นับถอยหลัง</div>
+
+  <div class="grid">
+    <div class="box"><div class="num" id="days">00</div><div class="unit">วัน</div></div>
+    <div class="box"><div class="num" id="hours">00</div><div class="unit">ชั่วโมง</div></div>
+    <div class="box"><div class="num" id="mins">00</div><div class="unit">นาที</div></div>
+    <div class="box"><div class="num" id="secs">00</div><div class="unit">วินาที</div></div>
+  </div>
+
+  <div class="status" id="statusMsg"></div>
+</div>
+
+<script>
+(function() {
+  var dateInput = document.getElementById('targetDate');
+  var timeInput = document.getElementById('targetTime');
+  var labelInput = document.getElementById('eventLabel');
+  var eventTitle = document.getElementById('eventTitle');
+  var statusMsg = document.getElementById('statusMsg');
+
+  // ค่าเริ่มต้น: วันศุกร์ที่ 10/07/2026 เวลา 17:00
+  dateInput.value = '2026-07-10';
+  timeInput.value = '18:00';
+  labelInput.value = 'เมื่อไรจะวันศุกร์ที่ 10/07/26';
+
+  // อ่านค่าจาก URL query string ได้ เช่น countdown.html?date=2026-12-31&time=18:00&label=Deadline
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('date')) dateInput.value = params.get('date');
+  if (params.get('time')) timeInput.value = params.get('time');
+  if (params.get('label')) labelInput.value = params.get('label');
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function updateTitle() {
+    var label = labelInput.value.trim();
+    eventTitle.textContent = label ? label : 'นับถอยหลัง';
+  }
+
+  function tick() {
+    var d = dateInput.value;
+    var t = timeInput.value || '00:00';
+    if (!d) return;
+    var target = new Date(d + 'T' + t + ':00');
+    var diff = target.getTime() - Date.now();
+
+    if (diff <= 0) {
+      document.getElementById('days').textContent = '00';
+      document.getElementById('hours').textContent = '00';
+      document.getElementById('mins').textContent = '00';
+      document.getElementById('secs').textContent = '00';
+      statusMsg.textContent = 'ถึงเวลาที่กำหนดแล้ว';
+      return;
+    }
+
+    var totalSec = Math.floor(diff / 1000);
+    var days = Math.floor(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var mins = Math.floor((totalSec % 3600) / 60);
+    var secs = totalSec % 60;
+
+    document.getElementById('days').textContent = pad(days);
+    document.getElementById('hours').textContent = pad(hours);
+    document.getElementById('mins').textContent = pad(mins);
+    document.getElementById('secs').textContent = pad(secs);
+    statusMsg.textContent = '';
+  }
+
+  dateInput.addEventListener('input', tick);
+  timeInput.addEventListener('input', tick);
+  labelInput.addEventListener('input', updateTitle);
+
+  updateTitle();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
